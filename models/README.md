@@ -60,10 +60,35 @@ in physical units (float32). Atmos: 9 variables at 6H; ocean: `sst` at 48H.
   `/gpfs/scratch/bsc32/bsc930186/gt_sim/49118709/` (atmos 88 GB, ocean 1.4 GB); 48 sampled steps equal the gt
   stores (exact, or float32 round-off <= ~1e-7 relative).
 
+## Simulations run on MN5 (1 GPU, `acc_debug`)
+
+All use the observation stores on MN5 scratch for init (and as gt for forcing models); wrappers in
+`testing/scripts/mn5/`, generic body `coupled_sim_common.sh`; outputs under
+`/gpfs/scratch/bsc32/bsc930186/sims/<name>/<jobid>/`.
+
+| wrapper | components | span (init 1984-01-01) | wall time |
+|---|---|---|---|
+| `sim_dlwp-dlom_100yr.sbatch` | dlwp + dlom (both trained) | to 2083-12-31 | 52 min |
+| `sim_dlwp-oceanforcing_33yr.sbatch` | dlwp + `ocean-forcing-model` (obs SST, 3H store) | to 2016-12-30 | 19 min |
+| `sim_atmosforcing-dlom_33yr.sbatch` | `atmos-forcing-model` (obs) + dlom | to 2016-12-30 | 61 min |
+
+Real models are fast (about 3.2 integrations/s, ~28 s per simulated year on an H100); the gt models are slower
+because each step reads the gt zarr. The forced-SST run uses the 3H observation store, **not** the AIMIP daily SST
+product (that zarr is not on MN5): override with `OCEAN_GT_DATASET`.
+
 ## Gotchas
 
-- `torch==1.13.0+cu117` (pinned in `uv.lock`) has no sm_90 kernels, so real GPU compute on MN5's H100 nodes
-  stalls or fails. Gt models launch no kernels and are unaffected; trained models will need a newer torch.
+- **torch / H100:** the environment pins `torch==2.1.2` (cu121). The earlier `torch==1.13.0+cu117` had no sm_90
+  kernels, so real GPU ops on MN5's H100 (ACC) nodes stalled or failed (`torch.cuda.is_available()` was still
+  True, which hid it). Check a node/build with `GPU_CHECK=1` on any MN5 ACC wrapper: it prints the compiled arch
+  list (must include `sm_90`) and runs a matmul and conv2d on the device. The upgrade moves only the torch
+  family, its CUDA libs, triton and sympy/networkx/mpmath/filelock; CPU results of real dlwp+dlom agree with
+  torch 1.13 to float32 (rel. RMS <= 3.4e-6).
+- **MN5 environment sync:** compute nodes have no internet. After `uv.lock` changes, sync the MN5 `.venv` on
+  `alogin4` (`mn5_4`): `module load uv; UV_CACHE_DIR=/gpfs/scratch/bsc32/bsc930186/.cache/uv uv sync --frozen
+  --inexact` from the repo (`--inexact` never removes hand-installed packages; the cache lives on scratch to
+  spare the 80 GB home quota). Jobs then run with `uv run --no-sync`. Old `nvidia-*-cu11` packages are left
+  behind by `--inexact` and are harmless.
 - `ocean-forcing-model` is shared by the AIMIP forced-forecast scripts: do not repoint its `gt_dataset`
   for experiments, use `--ocean-gt-dataset`.
 - Configs reference lab-machine paths (`/home/disk/...`, `/home/mercury2/...`); data dirs are normally passed on

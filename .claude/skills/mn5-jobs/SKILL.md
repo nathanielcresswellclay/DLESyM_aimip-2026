@@ -13,6 +13,8 @@ Batch scripts live in the repo (`testing/scripts/mn5/*.sbatch`) and reach MN5 vi
 ssh mn5_gpp sbatch --chdir=/gpfs/scratch/bsc32/bsc930186/DLESyM_aimip-2026 testing/scripts/mn5/gt_simulation.sbatch
 ```
 - GPU variant: `ssh mn5 sbatch --chdir=<repo> testing/scripts/mn5/gt_simulation_acc.sbatch` (submit from `mn5`/alogin1; QoS `acc_debug`, max 2h and only ONE submitted job per user at a time; 1 GPU + 20 cores; device 0). It fails fast if CUDA is unavailable rather than falling back to CPU. Both wrappers share `gt_simulation_common.sh`.
+- Simulation wrappers (ACC, 1 GPU, default `acc_debug` 2h; see `models/README.md`): `sim_dlwp-dlom_100yr.sbatch`, `sim_dlwp-oceanforcing_33yr.sbatch`, `sim_atmosforcing-dlom_33yr.sbatch` (log: `logs/sims/<jobname>_<jobid>.out`, output: `/gpfs/scratch/bsc32/bsc930186/sims/<name>/<jobid>/`). Test with `--export=ALL,END=<init+16d>` first. Timings: real-model sims ~28 s per simulated year; gt-model sims are slower (gt zarr reads).
+- `acc_debug` allows ONE submitted job per user, so run simulations sequentially there, or use `--qos=acc_bsces --time=...` (uses group allocation; ask the user first).
 - Override via flags *before* the script path: `--qos=gp_bsces --time=48:00:00 --export=ALL,INIT=...,END=...,OUTPUT_DIR=...`. Flags override the `#SBATCH` lines.
 - `--chdir` is required since the ssh command can't `cd`; the job's logs go to `<repo>/logs/gt_simulation/<jobid>.out` (dir is tracked via `.gitkeep`).
 - First submission of any new/changed script: use the default `gp_debug` 2h QoS (short queue, high priority) as a smoke test before a long run. Say what you are about to submit (script, QoS, time, overrides, commit hash on MN5) before running it.

@@ -4,10 +4,11 @@ version = "0.1.0"
 description = "uv environment reproducing the dlesym-0.1 conda environment for DLESyM"
 requires-python = "==3.10.*"
 dependencies = [
-    # --- Deep learning (PyPI wheels for torch 1.13.0 on Linux ship CUDA 11.7 + cuDNN 8.5) ---
-    "torch==1.13.0",
-    "torchvision==0.14.0",
-    "torchaudio==0.13.0",
+    # --- Deep learning (PyPI wheels for torch 2.1.x on Linux ship CUDA 12.1 incl. sm_90/H100 kernels;
+    #     torch 1.13 ships CUDA 11.7 with no sm_90 and stalls on MareNostrum5 H100 nodes) ---
+    "torch==2.1.2",
+    "torchvision==0.16.2",
+    "torchaudio==2.1.2",
     "torchinfo==1.7.2",
     "tensorboard==2.11.0",
     "protobuf==3.20.1",
