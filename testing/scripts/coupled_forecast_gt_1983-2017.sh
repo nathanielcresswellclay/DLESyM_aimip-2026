@@ -1,9 +1,12 @@
 #!/bin/bash
 
-# Dummy coupled simulation for testing the coupling infrastructure.
-# Both components are "ground truth" forcing models (atmos_gt_model and ocean_gt_model), so the
-# output has the format of a normal DLESyM simulation but contains observations over 1983-2017.
-# Useful for checking time alignment, coupling, output format and downstream processing.
+# Coupled atmos+ocean simulation driver (scripts/coupled_forecast_hdf5.py).
+# Default: dummy simulation for testing the coupling infrastructure. Both components are "ground truth"
+# forcing models (atmos_gt_model and ocean_gt_model), so the output has the format of a normal DLESyM
+# simulation but contains observations over 1983-2017. Useful for checking time alignment, coupling,
+# output format and downstream processing.
+# Real models work too: set ATMOS_MODEL / OCEAN_MODEL (e.g. models/dlwp, models/dlom) and leave the
+# *_GT_DATASET variables unset (the gt override only applies to forcing models).
 #
 # Every setting below can be overridden from the environment (this is how the MN5 sbatch wrapper
 # drives it). Otherwise set the paths marked TODO. Memory/disk: the atmos output (6H, 9 vars, HPX64) is ~90GB for
@@ -46,8 +49,8 @@ LEAD_TIME=$(( DAYS / 4 * 96 ))
 
 OUTPUT_DIR="${OUTPUT_DIR:-/path/to/output}"  # TODO
 CACHE_DIR="${OUTPUT_DIR}"
-ATMOS_OUTPUT_FILENAME="atmos_gt_simulation_1983-2017"
-OCEAN_OUTPUT_FILENAME="ocean_gt_simulation_1983-2017"
+ATMOS_OUTPUT_FILENAME="${ATMOS_OUTPUT_FILENAME:-atmos_gt_simulation_1983-2017}"
+OCEAN_OUTPUT_FILENAME="${OCEAN_OUTPUT_FILENAME:-ocean_gt_simulation_1983-2017}"
 
 #############################################################
 cd ${MODULE_DIR}
